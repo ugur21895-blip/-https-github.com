@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Critical Ops Anlamlı Boş Nick Avcısı</title>
+  <style>
+    body { background:#0f172a; color:#f8fafc; font-family:sans-serif; display:flex; justify-content:center; padding:20px 14px; margin:0; }
+    .kutu { background:#1e293b; padding:20px; border-radius:16px; width:100%; max-width:380px; border:1px solid #334155; }
+    h2 { text-align:center; color:#38bdf8; margin:0 0 6px 0; font-size:20px; }
+    p { text-align:center; color:#94a3b8; font-size:13px; margin:0 0 16px 0; }
+    .tarama-btn { width:100%; padding:15px; background:#10b981; color:white; border:none; border-radius:10px; font-size:16px; font-weight:bold; cursor:pointer; margin-bottom:12px; }
+    .tarama-btn.aktif { background:#ef4444; }
+    .canli-durum { background:#0f172a; border:1px solid #334155; padding:12px; border-radius:10px; text-align:center; margin-bottom:16px; font-size:15px; }
+    .baslik-bos { font-size:14px; font-weight:bold; color:#34d399; margin-bottom:8px; display:flex; justify-content:space-between; }
+    .bos-liste { min-height:60px; background:#0f172a; border:1px dashed #059669; border-radius:10px; padding:10px; margin-bottom:16px; }
+    .satir { display:flex; justify-content:space-between; align-items:center; background:#064e3b; padding:10px 12px; border-radius:8px; margin-bottom:8px; border:1px solid #10b981; }
+    .nick { font-size:18px; font-weight:bold; letter-spacing:1px; color:#ecfdf5; }
+    .kopyala-btn { background:#10b981; color:white; border:none; padding:7px 14px; border-radius:6px; font-weight:bold; cursor:pointer; }
+    .manuel-kutu { display:flex; gap:8px; border-top:1px solid #334155; padding-top:14px; }
+    .manuel-kutu input { flex:1; padding:10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:white; font-size:15px; }
+    .manuel-kutu button { padding:10px 14px; background:#2563eb; color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div class="kutu">
+    <h2>COPS ANLAMLI NICK AVCISI</h2>
+    <p>Saf Anlamlı Kelimeler • 3-7 Harf • Canlı API</p>
+    <button id="otoBtn" class="tarama-btn" onclick="taramaDegistir()">🚀 Anlamlı Boş Nick Taramayı Başlat</button>
+    <div class="canli-durum" id="durumKutusu">Başlat'a bastığında 3-7 harfli anlamlı kelimeleri tarayacak.</div>
+    <div class="baslik-bos"><span>✅ BULUNAN BOŞ NICKLER</span><span id="sayac">0 adet</span></div>
+    <div class="bos-liste" id="bosListe"><div style="color:#64748b; font-size:13px; text-align:center; padding:12px;">Henüz boş nick bulunmadı...</div></div>
+    <div class="manuel-kutu">
+      <input type="text" id="ozelNick" minlength="3" maxlength="7" placeholder="Kendin yaz (3-7 harf)...">
+      <button onclick="manuelKontrol()">Kontrol</button>
+    </div>
+  </div>
+  <script>
+    let taramaAktif = false, taramaZamanlayici = null, bulunanSayisi = 0;
+    const denenenler = new Set();
+    const kelimeler = [
+      "Verdict","Marshal","Outlaw","Warden","Bounty","Custody","Patrol","Sheriff","Trooper","Captain",
+      "Arsenal","Caliber","Carbine","Chamber","Holster","Muzzle","Shotgun","Sidearm","Trigger","Warhead",
+      "Ambush","Assault","Breach","Convoy","Curfew","Decoy","Defense","Escort","Evade","Extract",
+      "Flank","Hostage","Manhunt","Outpost","Pursuit","Rampart","Recon","Retreat","Siege","Stealth",
+      "Aegis","Apex","Bastion","Cipher","Citadel","Crimson","Eclipse","Enigma","Equinox","Exile",
+      "Frenzy","Genesis","Glacier","Griffin","Havoc","Horizon","Inferno","Javelin","Kestrel","Kinetic",
+      "Mirage","Monarch","Nemesis","Omen","Oracle","Outcast","Paladin","Paradox","Paragon","Prodigy",
+      "Prowler","Quake","Rampage","Ravager","Relic","Requiem","Riptide","Sanctum","Scourge","Tempest",
+      "Thunder","Torment","Torrent","Triumph","Tyrant","Umbra","Valiant","Vertex","Vortex","Warlock",
+      "Wrath","Zealot","Zenith","Zephyr","Abyss","Aether","Alchemy","Anarchy","Arcane","Asylum",
+      "Augur","Bane","Banshee","Beacon","Bedlam","Berserk","Cabal","Cascade","Censure","Chaos",
+      "Chimera","Clarity","Crux","Cyclone","Dagger","Decree","Deluge","Demise","Destiny","Devoid",
+      "Discord","Dismay","Dogma","Dread","Dynasty","Echelon","Edict","Elegy","Elysium","Ember",
+      "Entropy","Epoch","Erosion","Essence","Eternal","Exodus","Faction","Fallow","Famine","Fanatic",
+      "Fathom","Fervor","Fiend","Fissure","Fury","Gallant","Gambit","Halcyon","Hallow","Harmony",
+      "Heresy","Hermit","Hex","Hollow","Homage","Hybrid","Hydra","Icon","Idol","Ignis",
+      "Impasse","Impulse","Infamy","Interim","Ire","Jester","Jubilee","Karma","Keen","Kindred",
+      "Kingdom","Kismet","Knave","Krypton","Lament","Lance","Legacy","Lethal","Liberty","Limbo",
+      "Lineage","Liturgy","Lucid","Lunacy","Lycan","Majesty","Malice","Malign","Mantra","Martyr",
+      "Marvel","Mayhem","Memento","Menace","Meteor","Miasma","Militia","Mimic","Miracle","Misery",
+      "Morbid","Mortal","Mutiny","Myriad","Mystic","Mythos","Nadir","Nebula","Nectar","Nether",
+      "Nexus","Nirvana","Nomad","Nova","Noxious","Null","Oath","Obelisk","Occult","Odium",
+      "Omega","Onyx","Opacity","Ordeal","Origin","Orion","Orphan","Outcry","Pact","Pagan",
+      "Pandora","Panic","Parable","Pariah","Parity","Passion","Pathos","Patriot","Patron","Penance",
+      "Peril","Perjury","Persona","Phalanx","Pharaoh","Phoenix","Piety","Pilgrim","Pillar","Pioneer",
+      "Plague","Plunder","Portent","Potency","Precept","Prelude","Primal","Progeny","Prophet","Prowess",
+      "Proxy","Psalm","Purity","Pyre","Pyro","Quantum","Quarry","Quest","Quiet","Quiver",
+      "Rapture","Realm","Reaper","Rebel","Rebirth","Rebuke","Recall","Recess","Recluse","Recoil",
+      "Redeem","Refuge","Regal","Regime","Regret","Reign","Remedy","Remnant","Remorse","Renown",
+      "Replica","Respite","Reverie","Revival","Rift","Rigor","Rite","Ritual","Rivalry","Rogue",
+      "Ruin","Rumble","Rune","Rupture","Sacred","Saga","Satiate","Satire","Savage","Savior",
+      "Scandal","Scarlet","Scepter","Schism","Scion","Scorch","Scorn","Scribe","Sect","Seeker",
+      "Seethe","Select","Seraph","Serene","Serpent","Sever","Shadow","Shaman","Shatter","Shelter",
+      "Shiver","Shroud","Silence","Siren","Skeptic","Slayer","Slumber","Solace","Solemn","Somber",
+      "Sonata","Sorcery","Sorrow","Spark","Specter","Sphere","Sphinx","Spire","Spirit","Spite",
+      "Stalker","Stamina","Stance","Static","Statute","Stigma","Stoic","Strife","Sublime","Subtle",
+      "Summit","Sundown","Sunrise","Sunset","Surge","Sustain","Swagger","Swarm","Symbol","Synergy",
+      "Taboo","Tacit","Talon","Tarnish","Templar","Tenet","Tension","Terra","Terror","Tether",
+      "Theory","Thesis","Thorn","Throne","Tidal","Timber","Titan","Token","Tomb","Tome",
+      "Tonic","Torpor","Totem","Tragedy","Traitor","Trance","Treason","Tremor","Tribute","Trinity",
+      "Trophy","Truce","Truth","Tumult","Turmoil","Twisted","Tyranny","Ultima","Unbound","Uncanny",
+      "Undead","Unison","Unity","Unknown","Unleash","Unseen","Untamed","Utopia","Vacancy","Vagrant",
+      "Valor","Vampire","Vandal","Vanish","Vanity","Vapor","Vault","Vector","Veil","Venom",
+      "Venture","Verdant","Verge","Verity","Vermin","Vernal","Verse","Version","Vespers","Vessel",
+      "Vestige","Veteran","Vex","Viable","Vibrant","Vicar","Vice","Vicious","Victim","Victor",
+      "Victory","Vigil","Vigor","Vile","Villain","Vintage","Viper","Virile","Virtual","Virtue",
+      "Visage","Viscera","Vision","Vista","Vital","Vivid","Vixen","Void","Volley","Voltage",
+      "Volume","Vow","Voyage","Vulcan","Vulture","Wake","Wander","Wane","War","Ward",
+      "Warfare","Warmth","Warning","Warp","Warrior","Watch","Water","Wave","Way","Wealth",
+      "Weapon","Weary","Weather","Weave","Web","Weight","Weird","Welcome","Welfare","Well",
+      "West","Whim","Whisper","White","Whole","Wicked","Wild","Will","Wind","Wing",
+      "Winter","Wisdom","Wish","Witch","Wither","Witness","Woe","Wolf","Wonder","Wood",
+      "Word","Work","World","Worm","Worn","Worry","Worship","Worth","Wound","Wraith",
+      "Wrap","Wreck","Wrench","Wrest","Wretch","Writ","Write","Wrong","Wrought","Wry",
+      "Xenon","Yearn","Yield","Yoke","Yore","Youth","Zealous","Zebra","Zero","Zest",
+      "Zinc","Zodiac","Zombie","Zone"
+    ].filter(w => w.length >= 3 && w.length <= 7);
+
+    const tamHavuz = [...new Set(kelimeler)].sort(() => Math.random() - 0.5);
+    let siraIndex = 0;
+
+    function siradakiNick() {
+      while (siraIndex < tamHavuz.length) {
+        const aday = tamHavuz[siraIndex++];
+        if (!denenenler.has(aday)) { denenenler.add(aday); return aday; }
+      }
+      return null;
+    }
+
+    async function apiSor(nick) {
+      const res = await fetch('/kontrol/' + encodeURIComponent(nick));
+      return await res.json();
+    }
+
+    function bosListeyeEkle(nick) {
+      const liste = document.getElementById("bosListe");
+      if (bulunanSayisi === 0) liste.innerHTML = "";
+      bulunanSayisi++;
+      document.getElementById("sayac").innerText = bulunanSayisi + " adet";
+      const satir = document.createElement("div");
+      satir.className = "satir";
+      satir.innerHTML = `<span class="nick">${nick}</span><button class="kopyala-btn" onclick="kopyala('${nick}', this)">Kopyala</button>`;
+      liste.prepend(satir);
+    }
+
+    async function tekAdimTara() {
+      if (!taramaAktif) return;
+      const nick = siradakiNick();
+      const durum = document.getElementById("durumKutusu");
+      if (!nick) { durum.innerText = "Tüm kelimeler tarandı!"; taramaDurdur(); return; }
+      durum.innerHTML = `🔍 Kontrol ediliyor: <b>${nick}</b>`;
+      const veri = await apiSor(nick);
+      if (veri.hata) { durum.innerHTML = `<span style="color:#fbbf24;">⚠️ ${veri.hata}</span>`; taramaDurdur(); return; }
+      if (veri.durum === "BOS") {
